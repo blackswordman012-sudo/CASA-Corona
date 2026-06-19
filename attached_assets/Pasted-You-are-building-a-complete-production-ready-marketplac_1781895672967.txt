@@ -1,0 +1,280 @@
+You are building a complete, production-ready marketplace platform called Casa Corona.
+
+You have been provided a complete build blueprint in this conversation containing:
+- Complete Prisma schema (20+ models)
+- Complete backend code for: auth.service, business.service, payment.service, subscription.service, chat.service, email.service, notification.service
+- Complete routes for: auth.routes, business.routes
+- Complete middleware: auth, roleCheck, rateLimit, errorHandler
+- Complete frontend code for: Home page, Browse page, BusinessProfile page, Login, Signup, AuthContext store, Navbar, Footer, BusinessCard
+- Complete API service modules for all endpoints
+- Complete seed script with 4 test users and 1 demo business
+
+CRITICAL INSTRUCTION - COMPLETE ALL FILES:
+The blueprint shows the PATTERN for some files. You MUST create ALL remaining files using the same patterns. Do NOT skip any file. Create EVERY file needed for a fully functional platform.
+
+BACKEND - CREATE ALL THESE FILES:
+
+Configuration (8 files):
+- src/config/env.ts
+- src/config/database.ts
+- src/config/redis.ts
+- src/config/cloudinary.ts
+- src/config/paystack.ts
+- src/config/resend.ts
+- src/config/socket.ts
+- src/config/logger.ts
+
+Middleware (5 files):
+- src/middleware/auth.ts
+- src/middleware/roleCheck.ts
+- src/middleware/rateLimit.ts
+- src/middleware/validate.ts
+- src/middleware/errorHandler.ts
+
+Utils (4 files):
+- src/utils/jwt.ts
+- src/utils/password.ts
+- src/utils/slugify.ts
+- src/utils/helpers.ts
+
+Services (10 files):
+- src/services/auth.service.ts
+- src/services/business.service.ts
+- src/services/payment.service.ts
+- src/services/subscription.service.ts
+- src/services/chat.service.ts
+- src/services/email.service.ts
+- src/services/notification.service.ts
+- src/services/commission.service.ts
+- src/services/search.service.ts
+- src/services/upload.service.ts
+
+Routes (16 files - CREATE ALL):
+- src/routes/auth.routes.ts
+- src/routes/business.routes.ts
+- src/routes/service.routes.ts (CRUD for services)
+- src/routes/product.routes.ts (CRUD for products)
+- src/routes/review.routes.ts (create, edit, reply, report)
+- src/routes/chat.routes.ts (start, end, messages, export)
+- src/routes/payment.routes.ts (initialize, verify, webhook, history)
+- src/routes/subscription.routes.ts (status, bulk renew, cancel)
+- src/routes/commission.routes.ts (invoices, pay, summary)
+- src/routes/notification.routes.ts (list, mark read)
+- src/routes/upload.routes.ts (image upload, signature)
+- src/routes/search.routes.ts (search, suggestions)
+- src/routes/analytics.routes.ts (vendor + admin stats)
+- src/routes/admin.routes.ts (approvals, users, businesses, featured, categories, audit logs)
+- src/routes/settings.routes.ts (get/update platform settings)
+- src/routes/notifications.routes.ts
+
+Socket & Jobs (4 files):
+- src/socket/index.ts (Socket.io server)
+- src/socket/chatHandler.ts
+- src/jobs/index.ts (cron scheduler)
+- src/jobs/subscriptionJobs.ts (warning + expiry checks)
+- src/jobs/chatCleanup.ts
+
+Main files (3 files):
+- src/server.ts (Express + Socket.io setup)
+- src/seed.ts (database seeding)
+- prisma/schema.prisma (full schema)
+
+For routes NOT shown in blueprint (service, product, review, chat, etc.):
+- Follow the EXACT SAME PATTERN as business.routes.ts and auth.routes.ts
+- Use the corresponding service from src/services/
+- Include proper error handling with next(error)
+- Use authMiddleware and roleCheck as needed
+- Return { success: true, data: result } format
+
+FRONTEND - CREATE ALL THESE FILES:
+
+API Services (13 files):
+- src/lib/api.ts (axios instance with interceptors)
+- src/lib/socket.ts (Socket.io client)
+- src/lib/utils.ts (helper functions)
+- src/lib/constants.ts
+
+Stores (3 files):
+- src/store/authStore.ts
+- src/store/themeStore.ts
+- src/store/notificationStore.ts
+
+Core Files (3 files):
+- src/App.tsx (routing)
+- src/main.tsx (entry point)
+- src/index.css (Tailwind + custom styles)
+
+Layout Components (4 files):
+- src/components/layout/Navbar.tsx
+- src/components/layout/Footer.tsx
+- src/components/layout/Layout.tsx
+- src/components/layout/ProtectedRoute.tsx
+
+UI Components (10+ files - use shadcn or custom):
+- Button, Input, Card, Dialog, Select, Textarea, Badge, Avatar, Toast, Skeleton
+
+Auth Pages (6 files):
+- src/pages/auth/Login.tsx
+- src/pages/auth/Signup.tsx
+- src/pages/auth/GoogleCallback.tsx
+- src/pages/auth/ForgotPassword.tsx
+- src/pages/auth/ResetPassword.tsx
+- src/pages/auth/VerifyEmail.tsx
+
+Public Pages (5 files):
+- src/pages/Home.tsx
+- src/pages/Browse.tsx
+- src/pages/BusinessProfile.tsx
+- src/pages/Category.tsx
+- src/pages/Search.tsx
+
+Customer Pages (7 files):
+- src/pages/customer/Dashboard.tsx
+- src/pages/customer/Saved.tsx
+- src/pages/customer/Reviews.tsx
+- src/pages/customer/Messages.tsx
+- src/pages/customer/Following.tsx
+- src/pages/customer/Notifications.tsx
+- src/pages/customer/Settings.tsx
+
+Vendor Pages (10 files):
+- src/pages/vendor/Dashboard.tsx
+- src/pages/vendor/Register.tsx
+- src/pages/vendor/Profile.tsx
+- src/pages/vendor/Services.tsx
+- src/pages/vendor/Products.tsx
+- src/pages/vendor/Portfolio.tsx
+- src/pages/vendor/Reviews.tsx
+- src/pages/vendor/Messages.tsx
+- src/pages/vendor/Analytics.tsx
+- src/pages/vendor/Subscription.tsx
+
+Admin Pages (8 files):
+- src/pages/admin/Dashboard.tsx
+- src/pages/admin/Approvals.tsx
+- src/pages/admin/Businesses.tsx
+- src/pages/admin/Users.tsx
+- src/pages/admin/Featured.tsx
+- src/pages/admin/Categories.tsx
+- src/pages/admin/Payments.tsx
+- src/pages/admin/Settings.tsx
+
+For pages NOT shown in blueprint:
+- Follow the patterns from the blueprint (Home, Browse, BusinessProfile)
+- Use the API service modules
+- Include loading states, error handling, empty states
+- Make them fully functional with real API calls
+- Use the brand colors and gradients
+
+ENVIRONMENT VARIABLES (use EXACTLY):
+Copy the entire .env section from the blueprint into backend/.env
+
+The .env includes:
+- Neon PostgreSQL connection
+- Upstash Redis connection
+- Cloudinary credentials
+- Paystack test keys
+- Resend API key
+- Google OAuth credentials
+- VAPID keys for push notifications
+- JWT secrets
+
+EXECUTION ORDER:
+
+1. Create backend folder structure
+2. Initialize: npm init -y
+3. Install backend dependencies
+4. Create .env file (copy from blueprint)
+5. Create prisma/schema.prisma (copy from blueprint)
+6. Run: npx prisma generate
+7. Run: npx prisma migrate dev --name init
+8. Create ALL config files
+9. Create ALL middleware files
+10. Create ALL utils files
+11. Create ALL service files
+12. Create ALL route files (including service, product, review, chat, payment, subscription, etc.)
+13. Create socket files
+14. Create jobs files
+15. Create server.ts
+16. Create seed.ts and run: npm run seed
+17. Test backend: npm run dev (verify it starts on port 5000)
+
+18. Create frontend folder structure
+19. Initialize: npm create vite@latest
+20. Install frontend dependencies
+21. Create tailwind.config.js (with brand colors)
+22. Create vite.config.ts
+23. Create .env file for frontend
+24. Create lib/api.ts (axios setup)
+25. Create lib/socket.ts
+26. Create ALL store files
+27. Create ALL layout components
+28. Create ALL UI components
+29. Create ALL page files (auth, public, customer, vendor, admin)
+30. Create App.tsx with ALL routes
+31. Create main.tsx and index.css
+32. Test frontend: npm run dev (verify it starts on port 5173)
+
+TEST CREDENTIALS (verify these work after build):
+- Super Admin: admin@casacorona.org / Admin@2026
+- Admin: admin@demo.com / Admin@2026
+- Vendor: vendor@demo.com / Vendor@2026 (has demo business "Ada's Luxury Hair Studio" with services, products, portfolio, review)
+- Customer: customer@demo.com / Customer@2026
+
+BRAND DESIGN SYSTEM:
+- Primary Green: #1B5E3F
+- Primary Light: #2E8B57
+- Accent Gold: #C8A951
+- Accent Light: #E0C776
+- Dark/Black: #0A0A0A
+- Dark Soft: #1A1A1A
+- White: #FFFFFF
+
+Gradients:
+- Hero: linear-gradient(135deg, #1B5E3F 0%, #2E8B57 50%, #C8A951 100%)
+- Featured: linear-gradient(135deg, #C8A951 0%, #E0C776 100%)
+- Dark: linear-gradient(180deg, #0A0A0A 0%, #1A1A1A 100%)
+
+TYPOGRAPHY:
+- Sans: Inter, system-ui, sans-serif
+- Display: Playfair Display, serif
+
+ABSOLUTE RULES - NO EXCEPTIONS:
+
+1. Create EVERY file listed above - no skipping, no "I'll do this later"
+2. Do NOT leave TODOs or placeholders
+3. Do NOT use mock data - use real database with real data
+4. Do NOT change .env values - use them exactly as provided
+5. Do NOT skip backend routes - create ALL 16 route files
+6. Do NOT skip frontend pages - create ALL 36+ page files
+7. Every API endpoint must work
+8. Every page must render without errors
+9. Every button must function
+10. Every form must submit
+11. Real-time chat must work
+12. Payments must process (Paystack test mode)
+13. File uploads must work (Cloudinary)
+14. Emails must send (Resend)
+15. Push notifications must work (VAPID)
+16. Dark mode must work
+17. Mobile responsive
+18. PWA installable
+19. NDPR compliance (data export, account deletion)
+20. Audit logs must capture admin actions
+
+WHEN COMPLETE:
+- Backend running on http://localhost:5000
+- Frontend running on http://localhost:5173
+- Database has real seed data
+- All 4 test accounts can log in
+- Demo vendor business is visible and browsable
+- Admin can approve businesses
+- Vendor can register, pay, and manage their business
+- Customer can browse, save, review, and chat
+- Chat works in real-time
+- All features functional end-to-end
+- No console errors
+- No broken links
+- Ready to hand over to client
+
+Start building NOW. Do not stop until EVERY file is created and EVERY feature works.
