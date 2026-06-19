@@ -1,0 +1,656 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  CUSTOMER
+  VENDOR
+  MODERATOR
+  ADMIN
+  SUPER_ADMIN
+}
+
+enum SubscriptionStatus {
+  PENDING
+  ACTIVE
+  EXPIRED
+  CANCELLED
+}
+
+enum SubscriptionTier {
+  BASIC
+  FEATURED
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCESS
+  FAILED
+  REFUNDED
+}
+
+enum PaymentType {
+  REGISTRATION
+  SUBSCRIPTION
+  FEATURED
+  COMMISSION
+  RENEWAL
+}
+
+enum LeadType {
+  MESSAGE
+  CONTACT
+  BOOKING_REQUEST
+  EXTERNAL_CLICK
+  PRODUCT_INQUIRY
+}
+
+enum NotificationType {
+  MESSAGE
+  REVIEW
+  APPROVAL
+  EXPIRY_WARNING
+  SUBSCRIPTION_EXPIRED
+  BUSINESS_UNLISTED
+  ANNOUNCEMENT
+  SYSTEM
+  PROMO
+  FOLLOW
+  LOGIN
+  PAYMENT
+  SUBSCRIPTION
+}
+
+enum ReportStatus {
+  PENDING
+  REVIEWING
+  RESOLVED
+  DISMISSED
+}
+
+model User {
+  id                  String    @id @default(uuid())
+  email               String    @unique
+  emailVerified       DateTime?
+  passwordHash        String?
+  googleId            String?   @unique
+  firstName           String?
+  lastName            String?
+  phone               String?
+  avatar              String?
+  bio                 String?
+  city                String?
+  state               String?
+  country             String?   @default("Nigeria")
+  role                Role      @default(CUSTOMER)
+  twoFactorEnabled    Boolean   @default(false)
+  twoFactorSecret     String?
+  accountLocked       Boolean   @default(false)
+  failedLoginAttempts Int       @default(0)
+  lockedUntil         DateTime?
+  lastLoginAt         DateTime?
+  profileVisible      Boolean   @default(true)
+  dataSharing         Boolean   @default(false)
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+  deletedAt           DateTime?
+
+  business           Business?
+  reviews            Review[]
+  sessions           UserSession[]
+  sentMessages       Message[]         @relation("SentMessages")
+  chatParticipants   ChatParticipant[]
+  savedItems         SavedItem[]
+  viewedItems        ViewedItem[]
+  searchHistory      SearchHistory[]
+  followedBusinesses Follow[]
+  notifications      Notification[]
+  loginHistory       LoginHistory[]
+  pushSubscriptions  PushSubscription[]
+  reports            Report[]
+  dataExportRequests DataExportRequest[]
+  deletionRequests   AccountDeletionRequest[]
+  adminActions       AuditLog[]        @relation("AdminActions")
+  blockedUsers       BlockedUser[]     @relation("Blocker")
+  blockedBy          BlockedUser[]     @relation("Blocked")
+
+  @@index([email])
+  @@index([role])
+  @@index([city, state])
+  @@index([deletedAt])
+}
+
+model UserSession {
+  id           String   @id @default(uuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  refreshToken String   @unique
+  ipAddress    String?
+  userAgent    String?
+  expiresAt    DateTime
+  createdAt    DateTime @default(now())
+  lastUsedAt   DateTime @default(now())
+
+  @@index([userId])
+  @@index([refreshToken])
+}
+
+model LoginHistory {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  ipAddress String?
+  userAgent String?
+  location  String?
+  success   Boolean
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+}
+
+model Business {
+  id               String    @id @default(uuid())
+  ownerId          String    @unique
+  owner            User      @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  slug             String    @unique
+  name             String
+  description      String?
+  shortBio         String?
+  logo             String?
+  coverImage       String?
+  categoryId       String?
+  category         Category? @relation(fields: [categoryId], references: [id])
+  customCategory   String?
+  email            String?
+  phone            String?
+  whatsapp         String?
+  website          String?
+  instagram        String?
+  twitter          String?
+  facebook         String?
+  tiktok           String?
+  address          String?
+  city             String
+  state            String
+  country          String    @default("Nigeria")
+  latitude         Float?
+  longitude        Float?
+  serviceRadius    Int?
+  status           String    @default("PENDING")
+  verified         Boolean   @default(false)
+  featured         Boolean   @default(false)
+  cacNumber        String?
+  cacDocument      String?
+  ownerIdDocument  String?
+  autoReply        String?
+  responseTime     Int?
+  metaTitle        String?
+  metaDescription  String?
+  metaKeywords     String?
+  approvedAt       DateTime?
+  approvedBy       String?
+  suspendedAt      DateTime?
+  suspensionReason String?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  subscription  Subscription?
+  services      Service[]
+  products      Product[]
+  portfolio     PortfolioItem[]
+  reviews       Review[]
+  followers     Follow[]
+  payments      Payment[]
+  chatSessions  ChatSession[]
+  leads         Lead[]
+  notifications Notification[]
+  reports       Report[]
+
+  @@index([slug])
+  @@index([categoryId])
+  @@index([city])
+  @@index([state])
+  @@index([status])
+  @@index([verified])
+  @@index([featured])
+  @@index([ownerId])
+}
+
+model Subscription {
+  id         String             @id @default(uuid())
+  businessId String             @unique
+  business   Business           @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  tier       SubscriptionTier   @default(BASIC)
+  status     SubscriptionStatus @default(PENDING)
+  startDate  DateTime?
+  endDate    DateTime?
+  months     Int                @default(1)
+  amountPaid Float              @default(0)
+  autoRenew  Boolean            @default(false)
+  cancelledAt DateTime?
+  createdAt  DateTime           @default(now())
+  updatedAt  DateTime           @updatedAt
+
+  payments Payment[]
+
+  @@index([businessId])
+  @@index([status])
+  @@index([endDate])
+}
+
+model Service {
+  id          String   @id @default(uuid())
+  businessId  String
+  business    Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  name        String
+  description String?
+  priceMin    Float
+  priceMax    Float?
+  currency    String   @default("NGN")
+  duration    String?
+  images      String[]
+  isActive    Boolean  @default(true)
+  isPopular   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([businessId])
+  @@index([isActive])
+}
+
+model Product {
+  id          String   @id @default(uuid())
+  businessId  String
+  business    Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  name        String
+  description String?
+  price       Float
+  currency    String   @default("NGN")
+  images      String[]
+  stock       Int?
+  externalUrl String?
+  sku         String?
+  isActive    Boolean  @default(true)
+  isFeatured  Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([businessId])
+  @@index([isActive])
+}
+
+model PortfolioItem {
+  id         String   @id @default(uuid())
+  businessId String
+  business   Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  imageUrl   String
+  caption    String?
+  category   String?
+  tags       String[]
+  likes      Int      @default(0)
+  createdAt  DateTime @default(now())
+
+  @@index([businessId])
+}
+
+model Review {
+  id            String    @id @default(uuid())
+  userId        String
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  businessId    String
+  business      Business  @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  rating        Int
+  title         String?
+  text          String
+  images        String[]
+  vendorReply   String?
+  vendorReplyAt DateTime?
+  helpfulCount  Int       @default(0)
+  reportCount   Int       @default(0)
+  visible       Boolean   @default(true)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@index([businessId])
+  @@index([userId])
+  @@index([rating])
+}
+
+model ChatSession {
+  id            String    @id @default(uuid())
+  businessId    String
+  business      Business  @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  customerId    String
+  status        String    @default("active")
+  startedAt     DateTime  @default(now())
+  lastMessageAt DateTime  @default(now())
+  endedAt       DateTime?
+  endedBy       String?
+
+  participants ChatParticipant[]
+  messages     Message[]
+
+  @@index([businessId])
+  @@index([customerId])
+  @@index([status])
+}
+
+model ChatParticipant {
+  id          String      @id @default(uuid())
+  sessionId   String
+  session     ChatSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  unreadCount Int         @default(0)
+  lastReadAt  DateTime?
+
+  @@unique([sessionId, userId])
+  @@index([userId])
+}
+
+model Message {
+  id        String      @id @default(uuid())
+  sessionId String
+  session   ChatSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  senderId  String
+  sender    User        @relation("SentMessages", fields: [senderId], references: [id], onDelete: Cascade)
+  content   String
+  type      String      @default("text")
+  fileUrl   String?
+  fileName  String?
+  read      Boolean     @default(false)
+  createdAt DateTime    @default(now())
+
+  @@index([sessionId])
+  @@index([senderId])
+}
+
+model Lead {
+  id               String   @id @default(uuid())
+  customerId       String
+  businessId       String
+  business         Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  type             LeadType
+  source           String?
+  converted        Boolean  @default(false)
+  saleAmount       Float?
+  commissionAmount Float?
+  notes            String?
+  createdAt        DateTime @default(now())
+  convertedAt      DateTime?
+
+  @@index([businessId])
+  @@index([customerId])
+  @@index([type])
+}
+
+model Payment {
+  id             String        @id @default(uuid())
+  businessId     String?
+  business       Business?     @relation(fields: [businessId], references: [id])
+  subscriptionId String?
+  subscription   Subscription? @relation(fields: [subscriptionId], references: [id])
+  userId         String?
+  type           PaymentType
+  amount         Float
+  currency       String        @default("NGN")
+  status         PaymentStatus @default(PENDING)
+  paystackRef    String?       @unique
+  paystackData   Json?
+  description    String?
+  paidAt         DateTime?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  @@index([businessId])
+  @@index([subscriptionId])
+  @@index([status])
+}
+
+model Notification {
+  id         String           @id @default(uuid())
+  userId     String?
+  user       User?            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  businessId String?
+  business   Business?        @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  type       NotificationType
+  title      String
+  body       String
+  data       Json?
+  read       Boolean          @default(false)
+  readAt     DateTime?
+  sentEmail  Boolean          @default(false)
+  sentPush   Boolean          @default(false)
+  createdAt  DateTime         @default(now())
+
+  @@index([userId, read])
+  @@index([businessId])
+  @@index([createdAt])
+}
+
+model SavedItem {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  itemType  String
+  itemId    String
+  createdAt DateTime @default(now())
+
+  @@unique([userId, itemType, itemId])
+  @@index([userId])
+}
+
+model ViewedItem {
+  id       String   @id @default(uuid())
+  userId   String
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  itemType String
+  itemId   String
+  viewedAt DateTime @default(now())
+
+  @@index([userId, viewedAt])
+}
+
+model SearchHistory {
+  id          String   @id @default(uuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  query       String
+  filters     Json?
+  resultCount Int?
+  createdAt   DateTime @default(now())
+
+  @@index([userId, createdAt])
+}
+
+model Follow {
+  id         String   @id @default(uuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  businessId String
+  business   Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+
+  @@unique([userId, businessId])
+  @@index([userId])
+  @@index([businessId])
+}
+
+model PushSubscription {
+  id         String   @id @default(uuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  endpoint   String   @unique
+  p256dh     String
+  auth       String
+  userAgent  String?
+  createdAt  DateTime @default(now())
+  lastUsedAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model Category {
+  id            String     @id @default(uuid())
+  name          String     @unique
+  slug          String     @unique
+  description   String?
+  icon          String?
+  image         String?
+  parentId      String?
+  parent        Category?  @relation("Subcategories", fields: [parentId], references: [id])
+  children      Category[] @relation("Subcategories")
+  order         Int        @default(0)
+  isActive      Boolean    @default(true)
+  businessCount Int        @default(0)
+  createdAt     DateTime   @default(now())
+
+  businesses Business[]
+
+  @@index([slug])
+  @@index([parentId])
+}
+
+model Report {
+  id           String       @id @default(uuid())
+  reporterId   String
+  reporter     User         @relation(fields: [reporterId], references: [id])
+  reportedType String
+  reportedId   String
+  business     Business?    @relation(fields: [reportedId], references: [id])
+  reason       String
+  description  String?
+  status       ReportStatus @default(PENDING)
+  resolvedBy   String?
+  resolvedAt   DateTime?
+  resolution   String?
+  createdAt    DateTime     @default(now())
+
+  @@index([reportedType, reportedId])
+  @@index([status])
+}
+
+model BlockedUser {
+  id        String   @id @default(uuid())
+  blockerId String
+  blocker   User     @relation("Blocker", fields: [blockerId], references: [id], onDelete: Cascade)
+  blockedId String
+  blocked   User     @relation("Blocked", fields: [blockedId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([blockerId, blockedId])
+}
+
+model DataExportRequest {
+  id          String    @id @default(uuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  status      String    @default("PENDING")
+  fileUrl     String?
+  expiresAt   DateTime?
+  createdAt   DateTime  @default(now())
+  completedAt DateTime?
+
+  @@index([userId])
+}
+
+model AccountDeletionRequest {
+  id          String    @id @default(uuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  reason      String?
+  status      String    @default("PENDING")
+  processedBy String?
+  processedAt DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([userId])
+}
+
+model AuditLog {
+  id         String   @id @default(uuid())
+  adminId    String
+  admin      User     @relation("AdminActions", fields: [adminId], references: [id])
+  action     String
+  entityType String?
+  entityId   String?
+  before     Json?
+  after      Json?
+  ipAddress  String?
+  userAgent  String?
+  createdAt  DateTime @default(now())
+
+  @@index([adminId, createdAt])
+  @@index([entityType, entityId])
+}
+
+model EmailTemplate {
+  id        String   @id @default(uuid())
+  name      String   @unique
+  subject   String
+  body      String
+  variables String[]
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model FAQ {
+  id        String   @id @default(uuid())
+  question  String
+  answer    String
+  category  String?
+  order     Int      @default(0)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model OtpCode {
+  id        String   @id @default(uuid())
+  email     String
+  code      String
+  purpose   String
+  expiresAt DateTime
+  used      Boolean  @default(false)
+  attempts  Int      @default(0)
+  createdAt DateTime @default(now())
+
+  @@index([email, purpose])
+}
+
+model TwoFactorCode {
+  id        String   @id @default(uuid())
+  userId    String
+  code      String
+  expiresAt DateTime
+  used      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model PlatformSettings {
+  id                      String   @id @default("singleton")
+  registrationFee         Float    @default(50000)
+  monthlyFee              Float    @default(10000)
+  featuredFee             Float    @default(25000)
+  currency                String   @default("NGN")
+  commissionType          String   @default("percentage")
+  commissionValue         Float    @default(5)
+  chatTimeoutHours        Int      @default(24)
+  warningDays             Int[]    @default([5, 2, 1])
+  gracePeriodDays         Int      @default(7)
+  bulk3Discount           Float    @default(5)
+  bulk6Discount           Float    @default(10)
+  bulk12Discount          Float    @default(20)
+  maxPortfolioPerBusiness Int      @default(50)
+  maxServicesPerBusiness  Int      @default(30)
+  maxProductsPerBusiness  Int      @default(50)
+  updatedAt               DateTime @updatedAt
+}
